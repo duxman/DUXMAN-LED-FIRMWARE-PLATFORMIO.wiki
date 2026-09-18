@@ -5,6 +5,68 @@ Base HTTP: `/api/v1`
 
 Los metodos PATCH y POST se aceptan como equivalentes en todos los endpoints de mutacion.
 
+## Respuestas y errores
+
+Las mutaciones exitosas devuelven HTTP `200` y `ok: true`. Cuando la operacion
+puede no cambiar el estado, tambien devuelven `updated`:
+
+```json
+{"ok":true,"updated":false,"state":{}}
+```
+
+Los errores de entrada devuelven HTTP `400`, `ok: false` y un codigo estable:
+
+```json
+{"ok":false,"error":"invalid_parameter"}
+```
+
+Los codigos principales son `invalid_payload` para un cuerpo ausente,
+`invalid_json` para JSON no parseable e `invalid_parameter` para tipos, rangos,
+enumeraciones, efectos, paletas o colores no validos. Los valores fuera de
+rango no se recortan automaticamente y no producen cambios parciales.
+
+En `/state`, los rangos validos son `brightness` 0..255, `sectionCount` 1..10,
+`effectSpeed` 1..100, `effectLevel` 1..10 y `effectTransitionMs` 0..1500.
+`effectTransitionStyle` acepta `fade` o `wipe`; los efectos y paletas deben
+existir en sus catalogos. Los colores deben ser hexadecimales de seis digitos
+o valores numericos RGB validos.
+
+Las respuestas historicas pueden conservar campos como `saved`, `deleted`,
+`added` o `restart`, pero incluyen `ok: true` cuando terminan correctamente.
+
+## Ejemplos para cliente externo
+
+Descubrimiento y lectura:
+
+```http
+GET /api/v1/openapi.json
+GET /api/v1/state
+GET /api/v1/effects
+GET /api/v1/palettes
+```
+
+Aplicar estado con `PATCH` o `POST`:
+
+```http
+PATCH /api/v1/state
+Content-Type: application/json
+
+{"power":true,"brightness":180,"effect":"lava_flow","effectSpeed":60}
+```
+
+Guardar el estado actual y añadirlo a una secuencia:
+
+```http
+POST /api/v1/effects/startup/save
+POST /api/v1/effects/sequence/add
+Content-Type: application/json
+
+{"durationSec":30}
+```
+
+Una aplicacion externa debe tratar `ok: false` como fallo y usar `error` como
+codigo estable.
+
 ## Estado y sistema
 
 | Metodo | Ruta | Descripcion |
